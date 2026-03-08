@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RaffleX — Web3 Raffle Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:#080b12;--surface:#0d1120;--surface2:#111827;--border:#1e2a3a;
+    --border2:#243044;--accent:#00e5ff;--accent2:#7c3aed;--accent3:#f59e0b;
+    --green:#10b981;--red:#ef4444;--text:#e2e8f0;--muted:#64748b;--muted2:#94a3b8;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden}
+  body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:.4}
+  body::after{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+
+  /* NAV */
+  nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 2rem;height:64px;background:rgba(8,11,18,.88);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+  .nav-logo{display:flex;align-items:center;gap:10px;font-size:1.3rem;font-weight:800;letter-spacing:-.5px;color:var(--text);text-decoration:none}
+  .logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.9rem}
+  .nav-links{display:flex;align-items:center;gap:.25rem}
+  .nav-links a{color:var(--muted2);text-decoration:none;font-size:.875rem;font-weight:600;padding:.4rem .85rem;border-radius:8px;transition:all .2s}
+  .nav-links a:hover,.nav-links a.active{color:var(--text);background:var(--surface2)}
+  .nav-right{display:flex;align-items:center;gap:.75rem}
+  .nav-notif{width:36px;height:36px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted2);position:relative;transition:all .2s}
+  .nav-notif:hover{border-color:var(--accent);color:var(--accent)}
+  .notif-dot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--accent3);border:2px solid var(--bg)}
+  .btn-connect{height:36px;padding:0 1rem;background:linear-gradient(135deg,var(--accent2),#5b21b6);border:none;border-radius:8px;color:#fff;font-family:'Syne',sans-serif;font-size:.82rem;font-weight:700;letter-spacing:.3px;cursor:pointer;transition:all .2s;white-space:nowrap}
+  .btn-connect:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(124,58,237,.5)}
+  .btn-connect.connected{background:var(--surface2);border:1px solid var(--border2);color:var(--text)}
+  .wallet-addr{font-family:'Space Mono',monospace;font-size:.78rem}
+
+  /* HERO */
+  .hero{position:relative;z-index:1;padding:3.5rem 2rem 2rem;max-width:1400px;margin:0 auto}
+  .hero-glow{position:absolute;top:-60px;left:50%;transform:translateX(-50%);width:700px;height:300px;background:radial-gradient(ellipse,rgba(0,229,255,.08) 0%,transparent 70%);pointer-events:none}
+  .hero-inner{display:flex;align-items:center;justify-content:space-between;gap:2rem;flex-wrap:wrap}
+  .hero-text h1{font-size:clamp(1.8rem,3vw,2.4rem);font-weight:800;line-height:1.1;letter-spacing:-1px}
+  .hero-text h1 span{color:var(--accent)}
+  .hero-text p{margin-top:.6rem;color:var(--muted2);font-size:.95rem;max-width:380px}
+  .hero-stats{display:flex;gap:1.5rem;flex-wrap:wrap}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem 1.5rem;text-align:center;min-width:110px}
+  .stat-card .val{font-size:1.5rem;font-weight:800;color:var(--accent);font-family:'Space Mono',monospace}
+  .stat-card .lbl{font-size:.72rem;color:var(--muted);margin-top:2px;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
+
+  /* FILTERS */
+  .filters-bar{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:0 2rem 1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+  .tabs{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px;gap:2px}
+  .tab{padding:.4rem 1rem;border-radius:7px;font-size:.83rem;font-weight:700;cursor:pointer;color:var(--muted);transition:all .2s;white-space:nowrap;border:none;background:transparent;font-family:'Syne',sans-serif}
+  .tab.active{background:var(--surface2);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.4)}
+  .filters-right{display:flex;gap:.5rem;flex-wrap:wrap}
+  .chip{padding:.35rem .85rem;border-radius:20px;font-size:.78rem;font-weight:700;border:1px solid var(--border2);background:transparent;color:var(--muted2);cursor:pointer;transition:all .2s;font-family:'Syne',sans-serif}
+  .chip:hover,.chip.active{border-color:var(--accent);color:var(--accent);background:rgba(0,229,255,.06)}
+  .search-wrap{position:relative}
+  .search-icon{position:absolute;left:.6rem;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.85rem;pointer-events:none}
+  .search-input{height:36px;padding:0 .85rem 0 2.2rem;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Syne',sans-serif;font-size:.83rem;width:200px;outline:none;transition:border-color .2s}
+  .search-input:focus{border-color:var(--accent)}
+
+  /* GRID */
+  .raffle-grid{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:0 2rem 4rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1.25rem}
+
+  /* CARD */
+  .raffle-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:all .25s;cursor:pointer;position:relative;animation:fadeUp .5s ease both}
+  .raffle-card:hover{border-color:var(--border2);transform:translateY(-3px);box-shadow:0 8px 32px rgba(0,0,0,.4),0 0 0 1px rgba(0,229,255,.08)}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+  .card-banner-overlay{position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(8,11,18,.85) 100%)}
+  .card-project-badge{position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:6px;background:rgba(8,11,18,.8);backdrop-filter:blur(8px);border:1px solid var(--border2);border-radius:20px;padding:4px 10px 4px 6px;font-size:.75rem;font-weight:700}
+  .card-status{position:absolute;top:10px;right:10px;padding:3px 8px;border-radius:6px;font-size:.68rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+  .status-live{background:rgba(16,185,129,.2);color:var(--green);border:1px solid rgba(16,185,129,.3)}
+  .status-ended{background:rgba(100,116,139,.2);color:var(--muted);border:1px solid rgba(100,116,139,.2)}
+  .status-upcoming{background:rgba(245,158,11,.15);color:var(--accent3);border:1px solid rgba(245,158,11,.25)}
+  .card-body{padding:14px 16px 16px}
+  .card-title{font-size:1rem;font-weight:800;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.3px}
+  .card-desc{font-size:.78rem;color:var(--muted2);margin-bottom:14px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .card-meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem;margin-bottom:14px}
+  .meta-item{text-align:center}
+  .meta-val{font-size:.85rem;font-weight:700;color:var(--text);font-family:'Space Mono',monospace}
+  .meta-lbl{font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:1px;font-weight:600}
+  .card-progress-wrap{margin-bottom:14px}
+  .progress-info{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted2);margin-bottom:5px;font-weight:600}
+  .progress-bar{height:5px;background:var(--border2);border-radius:10px;overflow:hidden}
+  .progress-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .8s ease}
+  .card-footer{display:flex;align-items:center;gap:8px}
+  .btn-enter{flex:1;height:36px;background:linear-gradient(135deg,var(--accent2),#5b21b6);border:none;border-radius:9px;color:#fff;font-family:'Syne',sans-serif;font-size:.82rem;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.3px}
+  .btn-enter:hover{box-shadow:0 4px 16px rgba(124,58,237,.5);transform:translateY(-1px)}
+  .btn-enter:disabled{background:var(--border2);color:var(--muted);cursor:not-allowed;transform:none;box-shadow:none}
+  .btn-enter.entered{background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);color:var(--green)}
+  .btn-bookmark{width:36px;height:36px;border-radius:9px;background:var(--surface2);border:1px solid var(--border2);color:var(--muted2);cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;font-size:.9rem}
+  .btn-bookmark:hover,.btn-bookmark.saved{color:var(--accent3);border-color:var(--accent3);background:rgba(245,158,11,.08)}
+  .card-chain-badge{display:inline-flex;align-items:center;gap:4px;background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:2px 7px;font-size:.68rem;font-weight:700;color:var(--muted2)}
+  .chain-dot{width:6px;height:6px;border-radius:50%}
+  .countdown{display:flex;gap:4px;align-items:center;font-family:'Space Mono',monospace;font-size:.78rem;color:var(--accent)}
+  .live-pulse{display:inline-flex;align-items:center;gap:5px;font-size:.68rem;font-weight:700;color:var(--green)}
+  .pulse-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,.6)}50%{box-shadow:0 0 0 5px rgba(16,185,129,0)}}
+
+  /* MODAL */
+  .modal-overlay{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:1rem;opacity:0;pointer-events:none;transition:opacity .2s}
+  .modal-overlay.open{opacity:1;pointer-events:all}
+  .modal{background:var(--surface);border:1px solid var(--border2);border-radius:20px;max-width:500px;width:100%;transform:scale(.95);transition:transform .25s;overflow:hidden;max-height:90vh;overflow-y:auto}
+  .modal-overlay.open .modal{transform:scale(1)}
+  .modal-close{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:8px;background:rgba(8,11,18,.7);border:1px solid var(--border);color:var(--text);cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;transition:all .2s;z-index:10}
+  .modal-close:hover{background:var(--surface2)}
+  .modal-body{padding:1.5rem}
+  .modal-project{display:flex;align-items:center;gap:10px;margin-bottom:1rem}
+  .modal-project-avatar{width:44px;height:44px;border-radius:12px;background:var(--border2);display:flex;align-items:center;justify-content:center;font-size:1.4rem}
+  .modal-project-name{font-size:.8rem;color:var(--muted2);font-weight:600}
+  .modal-title{font-size:1.3rem;font-weight:800;letter-spacing:-.5px}
+  .modal-desc{font-size:.85rem;color:var(--muted2);margin:.75rem 0 1.25rem;line-height:1.6}
+  .modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1.25rem}
+  .modal-stat{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:.85rem}
+  .modal-stat .v{font-size:1.1rem;font-weight:800;font-family:'Space Mono',monospace}
+  .modal-stat .l{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:3px;font-weight:600}
+  .req-list{margin-bottom:1.25rem}
+  .req-title{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:.6rem}
+  .req-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);margin-bottom:5px;font-size:.82rem}
+  .req-check{margin-left:auto;color:var(--green)}
+  .req-pending{margin-left:auto;color:var(--muted);font-size:.75rem}
+  .btn-enter-modal{width:100%;height:48px;background:linear-gradient(135deg,var(--accent2),#5b21b6);border:none;border-radius:12px;color:#fff;font-family:'Syne',sans-serif;font-size:.95rem;font-weight:800;cursor:pointer;transition:all .2s;letter-spacing:.3px}
+  .btn-enter-modal:hover{box-shadow:0 6px 24px rgba(124,58,237,.6);transform:translateY(-1px)}
+  .btn-enter-modal:disabled{background:var(--border2);color:var(--muted);cursor:not-allowed;transform:none;box-shadow:none}
+
+  /* WALLET MODAL */
+  .wallet-modal{background:var(--surface);border:1px solid var(--border2);border-radius:20px;max-width:380px;width:100%;padding:1.75rem;transform:scale(.95);transition:transform .25s}
+  .modal-overlay.open .wallet-modal{transform:scale(1)}
+  .wallet-modal h2{font-size:1.2rem;font-weight:800;margin-bottom:.4rem}
+  .wallet-modal p{font-size:.83rem;color:var(--muted2);margin-bottom:1.25rem}
+  .wallet-option{display:flex;align-items:center;gap:12px;padding:.9rem 1rem;border-radius:12px;border:1px solid var(--border2);background:var(--surface2);margin-bottom:8px;cursor:pointer;transition:all .2s;font-size:.88rem;font-weight:700}
+  .wallet-option:hover{border-color:var(--accent);background:rgba(0,229,255,.04)}
+  .wallet-icon{width:36px;height:36px;border-radius:10px;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:1.3rem}
+  .wallet-sub{font-size:.72rem;color:var(--muted);font-weight:400;margin-top:1px}
+
+  /* TOAST */
+  .toast-container{position:fixed;bottom:2rem;right:2rem;z-index:300;display:flex;flex-direction:column;gap:.5rem}
+  .toast{background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:.85rem 1.25rem;display:flex;align-items:center;gap:10px;min-width:260px;box-shadow:0 8px 32px rgba(0,0,0,.4);animation:slideIn .3s ease;font-size:.85rem;font-weight:600;transition:all .3s}
+  .toast.success{border-left:3px solid var(--green)}
+  .toast.info{border-left:3px solid var(--accent)}
+  .toast.warn{border-left:3px solid var(--accent3)}
+  @keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+  footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:2rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;font-size:.8rem;color:var(--muted)}
+  footer .logo-sm{font-weight:800;color:var(--text)}
+  .footer-links{display:flex;gap:1.5rem}
+  .footer-links a{color:var(--muted);text-decoration:none;transition:color .2s}
+  .footer-links a:hover{color:var(--text)}
+  ::-webkit-scrollbar{width:6px}
+  ::-webkit-scrollbar-track{background:var(--bg)}
+  ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+  @media(max-width:640px){.hero-inner{flex-direction:column}.nav-links{display:none}.raffle-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="#">
+    <div class="logo-icon">🎲</div>
+    RaffleX
+  </a>
+  <div class="nav-links">
+    <a href="#" class="active">Raffles</a>
+    <a href="#">My Entries</a>
+    <a href="#">Analytics</a>
+    <a href="#">Leaderboard</a>
+    <a href="#">Docs</a>
+  </div>
+  <div class="nav-right">
+    <div class="nav-notif" onclick="showToast('3 new raffle results available!','info','🔔')">
+      🔔<span class="notif-dot"></span>
+    </div>
+    <button class="btn-connect" id="connectBtn" onclick="toggleWalletModal()">Connect Wallet</button>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-inner">
+    <div class="hero-text">
+      <h1>Win Exclusive<br><span>Web3 Allowlists</span></h1>
+      <p>Enter raffles for top NFT projects, token launches, and exclusive Web3 drops.</p>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-card"><div class="val">24</div><div class="lbl">Live Now</div></div>
+      <div class="stat-card"><div class="val">1.2K</div><div class="lbl">Total Raffles</div></div>
+      <div class="stat-card"><div class="val">48K</div><div class="lbl">Participants</div></div>
+      <div class="stat-card"><div class="val" id="my-entries-stat">0</div><div class="lbl">My Entries</div></div>
+    </div>
+  </div>
+</section>
+
+<div class="filters-bar">
+  <div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
+    <div class="tabs">
+      <button class="tab active" onclick="filterTab(this,'all')">All</button>
+      <button class="tab" onclick="filterTab(this,'live')">🟢 Live</button>
+      <button class="tab" onclick="filterTab(this,'upcoming')">⏰ Upcoming</button>
+      <button class="tab" onclick="filterTab(this,'ended')">Ended</button>
+    </div>
+    <div class="filters-right">
+      <button class="chip active" onclick="toggleChip(this)">All Chains</button>
+      <button class="chip" onclick="toggleChip(this)">Ethereum</button>
+      <button class="chip" onclick="toggleChip(this)">Solana</button>
+      <button class="chip" onclick="toggleChip(this)">Base</button>
+    </div>
+  </div>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input class="search-input" placeholder="Search raffles..." oninput="searchRaffles(this.value)"/>
+  </div>
+</div>
+
+<div class="raffle-grid" id="raffleGrid"></div>
+
+<!-- RAFFLE DETAIL MODAL -->
+<div class="modal-overlay" id="raffleModal" onclick="closeMod(event,'raffleModal')">
+  <div class="modal">
+    <div style="position:relative">
+      <div id="modalBannerBg" style="width:100%;height:180px;display:flex;align-items:center;justify-content:center;font-size:5rem;"></div>
+      <div class="card-banner-overlay"></div>
+      <button class="modal-close" onclick="document.getElementById('raffleModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-project">
+        <div id="modalAvatar" class="modal-project-avatar"></div>
+        <div>
+          <div class="modal-project-name" id="modalProjectName"></div>
+          <div id="modalStatusBadge"></div>
+        </div>
+      </div>
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-desc" id="modalDesc"></div>
+      <div class="modal-grid" id="modalGrid"></div>
+      <div class="req-list">
+        <div class="req-title">Requirements</div>
+        <div id="modalReqs"></div>
+      </div>
+      <button class="btn-enter-modal" id="modalEnterBtn" onclick="enterRaffleFromModal()">Enter Raffle</button>
+    </div>
+  </div>
+</div>
+
+<!-- WALLET MODAL -->
+<div class="modal-overlay" id="walletModal" onclick="closeMod(event,'walletModal')">
+  <div class="wallet-modal">
+    <h2>Connect Wallet</h2>
+    <p>Choose your wallet to connect to RaffleX and start entering raffles.</p>
+    <div class="wallet-option" onclick="connectWallet('MetaMask')">
+      <div class="wallet-icon">🦊</div>
+      <div><div>MetaMask</div><div class="wallet-sub">Browser Extension</div></div>
+    </div>
+    <div class="wallet-option" onclick="connectWallet('WalletConnect')">
+      <div class="wallet-icon">🔗</div>
+      <div><div>WalletConnect</div><div class="wallet-sub">Mobile &amp; Desktop</div></div>
+    </div>
+    <div class="wallet-option" onclick="connectWallet('Phantom')">
+      <div class="wallet-icon">👻</div>
+      <div><div>Phantom</div><div class="wallet-sub">Solana Wallet</div></div>
+    </div>
+    <div class="wallet-option" onclick="connectWallet('Coinbase')">
+      <div class="wallet-icon">🔵</div>
+      <div><div>Coinbase Wallet</div><div class="wallet-sub">Self-Custody</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<footer>
+  <span class="logo-sm">🎲 RaffleX</span>
+  <div class="footer-links">
+    <a href="#">Terms</a><a href="#">Privacy</a><a href="#">Discord</a><a href="#">Twitter</a><a href="#">GitHub</a>
+  </div>
+  <span>© 2025 RaffleX. All rights reserved.</span>
+</footer>
+
+<script>
+const RAFFLES=[
+  {id:1,status:'live',project:'Azuki',emoji:'🌸',chain:'ETH',chainColor:'#627eea',title:'Azuki Elementals AL',desc:'Exclusive allowlist spots for the Azuki Elementals mint. One of the most anticipated drops of the season.',spots:500,entries:3240,maxEntries:5000,endsIn:3600*8+240,bg:'linear-gradient(135deg,#1a0a12,#2d0a20,#0d0d1a)',requirements:[{icon:'🐦',text:'Follow @AzukiOfficial on Twitter',done:true},{icon:'💬',text:'Join Azuki Discord',done:true},{icon:'🔁',text:'Retweet pinned post',done:false}]},
+  {id:2,status:'live',project:'DeGods',emoji:'⚡',chain:'SOL',chainColor:'#9945ff',title:'DeGods Season IV WL',desc:'Secure your spot for the next generation of DeGods. Limited to 200 lucky holders.',spots:200,entries:8900,maxEntries:10000,endsIn:3600*2+1800,bg:'linear-gradient(135deg,#0d0a1a,#1a0d35,#0a0a0d)',requirements:[{icon:'🐦',text:'Follow @DeGodsNFT',done:true},{icon:'💼',text:'Hold at least 1 DeGod',done:false},{icon:'💬',text:'Join DeGods Discord',done:true}]},
+  {id:3,status:'upcoming',project:'Pudgy Penguins',emoji:'🐧',chain:'ETH',chainColor:'#627eea',title:'Abstract Chain Mint AL',desc:'Pudgy Penguins expansion to Abstract Chain. Own a piece of the next evolution.',spots:1000,entries:0,maxEntries:15000,endsIn:3600*48,bg:'linear-gradient(135deg,#061218,#0a2030,#060c12)',requirements:[{icon:'🐦',text:'Follow @pudgypenguins',done:false},{icon:'💬',text:'Join Discord & verify',done:false},{icon:'🐧',text:'Hold a Pudgy Penguin',done:false}]},
+  {id:4,status:'live',project:'Milady',emoji:'🎀',chain:'ETH',chainColor:'#627eea',title:'Milady Maker Free Mint',desc:'Cult-classic Milady Maker free mint for OG community members. Pure chaos, maximum culture.',spots:333,entries:1200,maxEntries:2000,endsIn:3600*12,bg:'linear-gradient(135deg,#1a0612,#2d0820,#0d060a)',requirements:[{icon:'🐦',text:'Follow @MiladyMaker',done:true},{icon:'🔁',text:'RT + Tag 2 friends',done:false}]},
+  {id:5,status:'ended',project:'BAYC',emoji:'🐒',chain:'ETH',chainColor:'#627eea',title:'ApeFest 2025 Access',desc:'Winners received exclusive access to ApeFest 2025 in Miami. Results are in!',spots:2000,entries:45000,maxEntries:45000,endsIn:0,bg:'linear-gradient(135deg,#120c00,#201400,#0d0a00)',requirements:[{icon:'🐒',text:'Hold a BAYC or MAYC',done:false},{icon:'💬',text:'Join BAYC Discord',done:false}]},
+  {id:6,status:'live',project:'Parallel',emoji:'🃏',chain:'BASE',chainColor:'#0052ff',title:'Parallel TCG Card Pack',desc:'Rare Parallel card packs for the upcoming tournament season. Stack your deck.',spots:750,entries:2100,maxEntries:4000,endsIn:3600*5+900,bg:'linear-gradient(135deg,#000d12,#001a20,#000a0d)',requirements:[{icon:'🐦',text:'Follow @ParallelTCG',done:true},{icon:'💬',text:'Join Parallel Discord',done:true},{icon:'🃏',text:'Hold any Parallel card',done:false}]},
+  {id:7,status:'upcoming',project:'Optimism',emoji:'🔴',chain:'OP',chainColor:'#ff0420',title:'OP Airdrop Round 5',desc:'Participate in the next Optimism airdrop round. Early supporters get extra allocations.',spots:5000,entries:0,maxEntries:50000,endsIn:3600*72,bg:'linear-gradient(135deg,#120003,#200005,#0d0002)',requirements:[{icon:'🐦',text:'Follow @Optimism',done:false},{icon:'🌉',text:'Bridge to OP Mainnet',done:false},{icon:'💰',text:'Min 0.05 ETH on-chain activity',done:false}]},
+  {id:8,status:'live',project:'Tensor',emoji:'⚙️',chain:'SOL',chainColor:'#9945ff',title:'Tensor Pro Access NFT',desc:'Win lifetime access to Tensor Pro trading features. Grind smarter, not harder.',spots:100,entries:5600,maxEntries:8000,endsIn:3600*1+600,bg:'linear-gradient(135deg,#000d08,#001a10,#00080d)',requirements:[{icon:'🐦',text:'Follow @TensorHQ',done:true},{icon:'💱',text:'5+ trades on Tensor',done:false},{icon:'💬',text:'Join Tensor Discord',done:true}]},
+];
+
+let walletConnected=false,walletAddress='';
+let enteredRaffles=new Set(),bookmarkedRaffles=new Set();
+let currentFilter='all',currentRaffleId=null,timers={};
+
+function renderRaffles(list){
+  const src=list||RAFFLES;
+  const grid=document.getElementById('raffleGrid');
+  grid.innerHTML='';
+  const filtered=src.filter(r=>currentFilter==='all'||r.status===currentFilter);
+  if(!filtered.length){grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:4rem;color:var(--muted)">No raffles found.</div>';return;}
+  filtered.forEach((r,i)=>{grid.appendChild(buildCard(r,i));startCountdown(r);});
+}
+
+function buildCard(r,idx){
+  const div=document.createElement('div');
+  div.className='raffle-card';
+  div.style.animationDelay=(idx*.07)+'s';
+  div.onclick=()=>openRaffleModal(r.id);
+  const pct=Math.round((r.entries/r.maxEntries)*100)||0;
+  const isEntered=enteredRaffles.has(r.id);
+  const isSaved=bookmarkedRaffles.has(r.id);
+  const statusHtml={
+    live:`<span class="status-live card-status"><span class="pulse-dot" style="display:inline-block;margin-right:4px;"></span>Live</span>`,
+    upcoming:`<span class="status-upcoming card-status">⏰ Soon</span>`,
+    ended:`<span class="status-ended card-status">Ended</span>`,
+  }[r.status]||'';
+  const chainColors={ETH:'#627eea',SOL:'#9945ff',BASE:'#0052ff',OP:'#ff0420'};
+  let cdHtml='';
+  if(r.status==='live') cdHtml=`<span class="countdown" id="cd-${r.id}">--h --m --s</span>`;
+  else if(r.status==='upcoming') cdHtml=`<span style="font-size:.72rem;color:var(--accent3);font-weight:700">Starts in <span id="cd-${r.id}">--</span></span>`;
+  else cdHtml=`<span style="font-size:.72rem;color:var(--muted);font-weight:600">Drawing complete</span>`;
+
+  div.innerHTML=`
+    <div style="position:relative">
+      <div style="width:100%;height:140px;background:${r.bg};display:flex;align-items:center;justify-content:center;font-size:3.5rem">${r.emoji}</div>
+      <div class="card-banner-overlay"></div>
+      <div class="card-project-badge"><span style="font-size:1rem">${r.emoji}</span>${r.project}</div>
+      ${statusHtml}
+    </div>
+    <div class="card-body">
+      <div class="card-title">${r.title}</div>
+      <div class="card-desc">${r.desc}</div>
+      <div class="card-meta">
+        <div class="meta-item"><div class="meta-val">${r.spots.toLocaleString()}</div><div class="meta-lbl">Spots</div></div>
+        <div class="meta-item"><div class="meta-val">${r.entries.toLocaleString()}</div><div class="meta-lbl">Entries</div></div>
+        <div class="meta-item"><div class="meta-val">${r.maxEntries>0?(r.spots/r.maxEntries*100).toFixed(1)+'%':'—'}</div><div class="meta-lbl">Win Rate</div></div>
+      </div>
+      ${r.status!=='ended'?`<div class="card-progress-wrap">
+        <div class="progress-info"><span>${pct}% filled</span>${cdHtml}</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      </div>`:`<div style="margin-bottom:14px">${cdHtml}</div>`}
+      <div class="card-footer" onclick="event.stopPropagation()">
+        <button class="btn-enter ${isEntered?'entered':''}" ${r.status==='ended'?'disabled':''} onclick="enterRaffle(${r.id},event)">
+          ${isEntered?'✓ Entered':r.status==='ended'?'Ended':r.status==='upcoming'?'Notify Me':'Enter Raffle'}
+        </button>
+        <button class="btn-bookmark ${isSaved?'saved':''}" onclick="toggleBookmark(${r.id},event)">${isSaved?'🔖':'🔖'}</button>
+        <span class="card-chain-badge"><span class="chain-dot" style="background:${chainColors[r.chain]||'#627eea'}"></span>${r.chain}</span>
+      </div>
+    </div>`;
+  return div;
+}
+
+function startCountdown(r){
+  if(r.status==='ended')return;
+  if(timers[r.id])clearInterval(timers[r.id]);
+  let rem=r.endsIn;
+  const upd=()=>{
+    const el=document.getElementById('cd-'+r.id);
+    if(!el){clearInterval(timers[r.id]);return;}
+    if(rem<=0){el.textContent='Ended';clearInterval(timers[r.id]);return;}
+    const h=Math.floor(rem/3600),m=Math.floor((rem%3600)/60),s=rem%60;
+    el.textContent=`${String(h).padStart(2,'0')}h ${String(m).padStart(2,'0')}m ${String(s).padStart(2,'0')}s`;
+    rem--;
+  };
+  upd();timers[r.id]=setInterval(upd,1000);
+}
+
+function openRaffleModal(id){
+  const r=RAFFLES.find(x=>x.id===id);if(!r)return;
+  currentRaffleId=id;
+  const bg=document.getElementById('modalBannerBg');
+  bg.style.cssText=`width:100%;height:180px;background:${r.bg};display:flex;align-items:center;justify-content:center;font-size:5rem`;
+  bg.textContent=r.emoji;
+  document.getElementById('modalAvatar').textContent=r.emoji;
+  document.getElementById('modalProjectName').textContent=r.project;
+  document.getElementById('modalStatusBadge').innerHTML={
+    live:'<span class="live-pulse"><span class="pulse-dot"></span> Live</span>',
+    upcoming:'<span style="font-size:.75rem;color:var(--accent3);font-weight:700">⏰ Upcoming</span>',
+    ended:'<span style="font-size:.75rem;color:var(--muted);font-weight:700">Ended</span>',
+  }[r.status]||'';
+  document.getElementById('modalTitle').textContent=r.title;
+  document.getElementById('modalDesc').textContent=r.desc;
+  const wr=r.maxEntries>0?(r.spots/r.maxEntries*100).toFixed(1)+'%':'—';
+  document.getElementById('modalGrid').innerHTML=`
+    <div class="modal-stat"><div class="v">${r.spots.toLocaleString()}</div><div class="l">Total Spots</div></div>
+    <div class="modal-stat"><div class="v">${r.entries.toLocaleString()}</div><div class="l">Entries</div></div>
+    <div class="modal-stat"><div class="v">${wr}</div><div class="l">Win Rate</div></div>
+    <div class="modal-stat"><div class="v">${r.chain}</div><div class="l">Chain</div></div>`;
+  document.getElementById('modalReqs').innerHTML=r.requirements.map(req=>`
+    <div class="req-item">
+      <span>${req.icon}</span><span>${req.text}</span>
+      ${walletConnected&&req.done?'<span class="req-check">✓</span>':'<span class="req-pending">Required</span>'}
+    </div>`).join('');
+  const btn=document.getElementById('modalEnterBtn');
+  const isEnt=enteredRaffles.has(id);
+  btn.disabled=false;btn.style.cssText='';
+  if(r.status==='ended'){btn.textContent='Raffle Ended';btn.disabled=true;}
+  else if(isEnt){btn.textContent='✓ Already Entered';btn.disabled=true;btn.style.background='rgba(16,185,129,.15)';btn.style.color='var(--green)';btn.style.border='1px solid rgba(16,185,129,.3)';}
+  else{btn.textContent=r.status==='upcoming'?'Notify Me':'Enter Raffle';}
+  document.getElementById('raffleModal').classList.add('open');
+}
+
+function enterRaffleFromModal(){enterRaffle(currentRaffleId,null,true);}
+
+function enterRaffle(id,e,fromModal){
+  if(e)e.stopPropagation();
+  if(!walletConnected){showToast('Connect your wallet first!','warn','⚡');toggleWalletModal();return;}
+  const r=RAFFLES.find(x=>x.id===id);
+  if(!r||r.status==='ended')return;
+  if(enteredRaffles.has(id)){showToast('Already entered this raffle!','info','ℹ️');return;}
+  enteredRaffles.add(id);r.entries+=1;
+  document.getElementById('my-entries-stat').textContent=enteredRaffles.size;
+  showToast(`Entered "${r.title}"! 🎉`,'success','🎲');
+  renderRaffles();
+  if(fromModal)openRaffleModal(id);
+}
+
+function toggleBookmark(id,e){
+  if(e)e.stopPropagation();
+  if(bookmarkedRaffles.has(id)){bookmarkedRaffles.delete(id);showToast('Removed from bookmarks','info','🔖');}
+  else{bookmarkedRaffles.add(id);showToast('Saved to bookmarks!','success','🔖');}
+  renderRaffles();
+}
+
+function toggleWalletModal(){
+  if(walletConnected){
+    walletConnected=false;walletAddress='';
+    const btn=document.getElementById('connectBtn');
+    btn.textContent='Connect Wallet';btn.classList.remove('connected');
+    showToast('Wallet disconnected','info','🔌');return;
+  }
+  document.getElementById('walletModal').classList.add('open');
+}
+
+function connectWallet(name){
+  const chars='0123456789abcdef';
+  const rand=n=>[...Array(n)].map(()=>chars[Math.floor(Math.random()*16)]).join('');
+  walletAddress='0x'+rand(8)+'...'+rand(4);
+  walletConnected=true;
+  document.getElementById('walletModal').classList.remove('open');
+  const btn=document.getElementById('connectBtn');
+  btn.innerHTML=`<span class="wallet-addr">${walletAddress}</span>`;
+  btn.classList.add('connected');
+  showToast(`${name} connected! Ready to enter raffles.`,'success','🦊');
+  renderRaffles();
+}
+
+function closeMod(e,id){if(e.target===document.getElementById(id))document.getElementById(id).classList.remove('open');}
+function filterTab(btn,val){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active');currentFilter=val;renderRaffles();}
+function toggleChip(chip){document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));chip.classList.add('active');}
+function searchRaffles(q){
+  const l=q.toLowerCase();
+  const f=RAFFLES.filter(r=>r.title.toLowerCase().includes(l)||r.project.toLowerCase().includes(l)||r.desc.toLowerCase().includes(l));
+  renderRaffles(f);
+}
+
+function showToast(msg,type,icon){
+  const c=document.getElementById('toastContainer');
+  const t=document.createElement('div');
+  t.className=`toast ${type}`;
+  t.innerHTML=`<span>${icon}</span><span>${msg}</span>`;
+  c.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transform='translateX(20px)';setTimeout(()=>t.remove(),300);},3500);
+}
+
+renderRaffles();
+</script>
+</body>
+</html>
